@@ -1,0 +1,156 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Manga {
+  id               String            @id @default(uuid())
+  title            String
+  alternativeTitle String            @default("")
+  slug             String            @unique
+  description      String
+  coverUrl         String
+  bannerUrl        String
+  author           String
+  artist           String
+  status           String            @default("Ongoing")
+  views            Int               @default(0)
+  rating           Float             @default(4.5)
+  tags             String            @default("")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  chapters         Chapter[]
+  comments         Comment[]
+  progress         ReadingProgress[]
+  bookmarks        Bookmark[]
+  ratings          Rating[]
+}
+
+model Chapter {
+  id            String    @id @default(uuid())
+  mangaId       String
+  chapterNumber Float
+  title         String
+  slug          String    @unique
+  pages         String    // JSON string of page URLs, e.g., '["url1", "url2"]'
+  views         Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  manga         Manga     @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+
+  @@index([mangaId])
+}
+
+model User {
+  id              String            @id @default(uuid())
+  username        String            @unique
+  email           String            @unique
+  passwordHash    String
+  bio             String            @default("")
+  avatar          String            @default("gradient-1")
+  role            String            @default("USER") // USER, ADMIN
+  
+  // Personalization Preferences
+  preferredLayout String            @default("scroll") // scroll, page
+  preferredWidth  String            @default("medium") // narrow, medium, wide, full
+  preferredTheme  String            @default("dark")   // dark, oled, sepia, light
+  autoNext        Boolean           @default(true)
+  favoriteGenres  String            @default("")       // comma-separated list, e.g., "Aksiyon,Macera"
+  
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  
+  comments        Comment[]
+  progress        ReadingProgress[]
+  bookmarks       Bookmark[]
+  ratings         Rating[]
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  mangaId   String
+  chapterId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manga     Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  chapter   Chapter? @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([mangaId])
+  @@index([chapterId])
+}
+
+model ReadingProgress {
+  id          String   @id @default(uuid())
+  userId      String
+  mangaId     String
+  chapterSlug String
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manga       Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mangaId])
+}
+
+model Bookmark {
+  id        String   @id @default(uuid())
+  userId    String
+  mangaId   String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manga     Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mangaId])
+  @@index([userId])
+  @@index([mangaId])
+}
+
+model SeoSetting {
+  id                 String   @id @default("global")
+  siteTitle          String   @default("MangaRead")
+  siteDescription    String   @default("En Güncel Türkçe Manga Oku")
+  siteKeywords       String   @default("manga oku, türkçe manga, webtoon oku, güncel manga")
+  googleVerification String   @default("")
+  titleTemplate      String   @default("%s - MangaRead")
+  updatedAt          DateTime @updatedAt
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  userId    String
+  mangaId   String
+  value     Int      // 1 to 5
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manga     Manga    @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mangaId])
+  @@index([userId])
+  @@index([mangaId])
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
