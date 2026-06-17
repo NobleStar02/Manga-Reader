@@ -16,8 +16,10 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client and run Next.js build
+# Generate Prisma Client, push database schema and seed initial data
 RUN npx prisma generate
+RUN npx prisma db push --accept-data-loss
+RUN node prisma/seed.js
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
